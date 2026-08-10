@@ -1,0 +1,43 @@
+# databricks.yml
+# Databricks Asset Bundle - визначає Job "медальйонний пайплайн" як КОД,
+# замість того щоб клацати його вручну в Workflows -> Jobs -> Create Job.
+
+bundle:
+  name: databricks_bootcamp_2026
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://<your-workspace>.cloud.databricks.com
+
+resources:
+  jobs:
+    medallion_pipeline:
+      name: medallion_pipeline
+
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ./bronze/bronze_layer
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ./silver/silver_orchestration
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ./gold/gold_orchestration
+
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"   # щодня о 06:00
+        timezone_id: "Europe/Kyiv"
+
+      email_notifications:
+        on_failure:
+          - artemmandych@gmail.com
